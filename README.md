@@ -1,4 +1,4 @@
-[![CI build](https://github.com/sterrlia/shop-api-go/actions/workflows/CI.yml/badge.svg)](https://github.com/sterrlia/shop-api-go/actions)
+[![CI build](https://github.com/sterrlia/go-shop-api/actions/workflows/CI.yml/badge.svg)](https://github.com/sterrlia/go-shop-api/actions)
 
 Условный интернет-магазин работает в 20 регионах России.
 В интернет-магазине продается 200 000 наименований товаров.
