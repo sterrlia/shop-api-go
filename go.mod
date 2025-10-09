@@ -1,4 +1,4 @@
-module github.com/sterrlia/go-shop-api
+module github.com/sterrlia/shop-api-go
 
 go 1.24.6
 

@@ -6,8 +6,8 @@ import (
 
 	sq "github.com/Masterminds/squirrel"
 	"github.com/jmoiron/sqlx"
-	"github.com/sterrlia/go-shop-api/internal/product/domain"
-	"github.com/sterrlia/go-shop-api/pkg/typing"
+	"github.com/sterrlia/shop-api-go/internal/product/domain"
+	"github.com/sterrlia/shop-api-go/pkg/typing"
 )
 
 type ProductPriceRepository struct {

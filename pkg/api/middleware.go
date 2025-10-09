@@ -4,7 +4,7 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	"github.com/sterrlia/go-shop-api/pkg/config"
+	"github.com/sterrlia/shop-api-go/pkg/config"
 )
 
 func AddMiddleware(r *gin.Engine) {

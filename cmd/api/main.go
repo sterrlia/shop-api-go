@@ -5,9 +5,9 @@ import (
 
 	"github.com/gin-gonic/gin"
 	_ "github.com/lib/pq"
-	"github.com/sterrlia/go-shop-api/pkg/api"
-	"github.com/sterrlia/go-shop-api/pkg/config"
-	"github.com/sterrlia/go-shop-api/pkg/loggers"
+	"github.com/sterrlia/shop-api-go/pkg/api"
+	"github.com/sterrlia/shop-api-go/pkg/config"
+	"github.com/sterrlia/shop-api-go/pkg/loggers"
 	"go.uber.org/zap"
 )
 

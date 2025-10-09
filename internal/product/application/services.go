@@ -5,7 +5,7 @@ import (
 	"slices"
 
 	validation "github.com/go-ozzo/ozzo-validation"
-	"github.com/sterrlia/go-shop-api/internal/product/domain"
+	"github.com/sterrlia/shop-api-go/internal/product/domain"
 	"go.uber.org/zap"
 )
 

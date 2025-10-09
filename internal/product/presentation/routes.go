@@ -5,10 +5,10 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	"github.com/sterrlia/go-shop-api/internal/product/application"
-	"github.com/sterrlia/go-shop-api/internal/product/domain"
-	"github.com/sterrlia/go-shop-api/internal/product/infrastructure/repository"
-	"github.com/sterrlia/go-shop-api/pkg/loggers"
+	"github.com/sterrlia/shop-api-go/internal/product/application"
+	"github.com/sterrlia/shop-api-go/internal/product/domain"
+	"github.com/sterrlia/shop-api-go/internal/product/infrastructure/repository"
+	"github.com/sterrlia/shop-api-go/pkg/loggers"
 )
 
 type ProductId = domain.ProductId

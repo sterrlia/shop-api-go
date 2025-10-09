@@ -9,7 +9,7 @@ import (
 
 	_ "github.com/lib/pq"
 	"github.com/pressly/goose"
-	"github.com/sterrlia/go-shop-api/pkg/config"
+	"github.com/sterrlia/shop-api-go/pkg/config"
 )
 
 const dbType = "postgres"
