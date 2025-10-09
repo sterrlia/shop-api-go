@@ -1,10 +1,10 @@
 package presentation
 
 import (
-	"database/sql"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
+	"github.com/jmoiron/sqlx"
 	"github.com/sterrlia/shop-api-go/internal/product/application"
 	"github.com/sterrlia/shop-api-go/internal/product/domain"
 	"github.com/sterrlia/shop-api-go/internal/product/infrastructure/repository"
@@ -36,10 +36,10 @@ type UpdatePricesErrorResponse struct {
 	Errors []ValidationError
 }
 
-
-func RegisterRoutes(router *gin.RouterGroup, db *sql.DB) {
+func RegisterRoutes(router *gin.RouterGroup, db *sqlx.DB) {
 	router.POST("/product/price/update-prices", func(c *gin.Context) {
 		var updatePricesRequest UpdatePricesRequest
+		logger := loggers.Zap().Named("update-prices")
 
 		err := c.ShouldBindJSON(&updatePricesRequest)
 		if err != nil {
@@ -47,12 +47,13 @@ func RegisterRoutes(router *gin.RouterGroup, db *sql.DB) {
 			return
 		}
 
-		logger := loggers.Zap().Named("update-prices")
-
-		productRepository := repository.ProductRepository{}
+		productRepository := repository.ProductRepository{
+			DB: db,
+		}
 		productPriceRepository := repository.ProductPriceRepository{}
 		regionRepository := repository.RegionRepository{}
 		productPriceService := application.ProductPriceService{
+			DB:               db,
 			PriceUpdater:     &productPriceRepository,
 			ProductValidator: &productRepository,
 			RegionValidator:  &regionRepository,
@@ -70,28 +71,42 @@ func RegisterRoutes(router *gin.RouterGroup, db *sql.DB) {
 			})
 		}
 
-		validationErrors := productPriceService.UpdatePrices(prices)
+		validationErrors, err := productPriceService.UpdatePrices(prices)
+
+		status := 207
+		if err != nil {
+			status = http.StatusInternalServerError
+		}
+
 		if len(validationErrors) == 0 {
-			c.Status(http.StatusBadRequest)
+			status = http.StatusOK
+		} else {
+			response := validationErrorsToResponse(validationErrors)
+
+			c.JSON(status, response)
 			return
 		}
 
-		responseValidationErrors := []ValidationError{}
-		for _, error := range validationErrors {
-			responseValidationErrors = append(
-				responseValidationErrors,
-				ValidationError{
-					ProductId: error.ProductId,
-					RegionId:  error.RegionId,
-					Messages:  error.Messages,
-				},
-			)
-		}
-
-		response := UpdatePricesErrorResponse{
-			Errors: responseValidationErrors,
-		}
-
-		c.JSON(207, response)
+		c.Status(status)
 	})
+}
+
+func validationErrorsToResponse(
+	validationErrors []application.ValidationError,
+) UpdatePricesErrorResponse {
+	responseValidationErrors := []ValidationError{}
+	for _, error := range validationErrors {
+		responseValidationErrors = append(
+			responseValidationErrors,
+			ValidationError{
+				ProductId: error.ProductId,
+				RegionId:  error.RegionId,
+				Messages:  error.Messages,
+			},
+		)
+	}
+
+	return UpdatePricesErrorResponse{
+		Errors: responseValidationErrors,
+	}
 }

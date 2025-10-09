@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	validation "github.com/go-ozzo/ozzo-validation/v4"
+	"github.com/jmoiron/sqlx"
 )
 
 type RegionId int
@@ -55,7 +56,7 @@ func (price ProductPrice) Validate() error {
 }
 
 type ProductPriceUpdater interface {
-	UpdateProductPrice(ProductPrice) error
+	UpdateProductPrice(*sqlx.Tx, ProductPrice) error
 }
 
 type InvalidIdFinder[T any] interface {

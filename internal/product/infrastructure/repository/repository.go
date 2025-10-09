@@ -1,9 +1,6 @@
 package repository
 
 import (
-	"context"
-	"database/sql"
-
 	sq "github.com/Masterminds/squirrel"
 	"github.com/jmoiron/sqlx"
 	"github.com/sterrlia/shop-api-go/internal/product/domain"
@@ -14,22 +11,21 @@ type ProductPriceRepository struct {
 	DB *sqlx.DB
 }
 
-func (ths *ProductPriceRepository) UpdateProductPrice(price domain.ProductPrice) error {
-	return nil
-}
-
-func (r *ProductPriceRepository) UpdatePrice(ctx context.Context, price domain.ProductPrice) error {
+func (ths *ProductPriceRepository) UpdateProductPrice(
+	tx *sqlx.Tx,
+	price domain.ProductPrice,
+) error {
 	sqlQuery := `
 		insert into product_price (product_id, region_id, purchase_price, sell_price, discounted_price)
 		values (:product_id, :region_id, :purchase_price, :sell_price, :discounted_price)
-		on conflict (product_id, region_id)
-		do update set
-			purchase_price = EXCLUDED.purchase_price,
-			sell_price = EXCLUDED.sell_price,
-			discounted_price = EXCLUDED.discounted_price
+			on conflict (product_id, region_id)
+			do update set
+				purchase_price = EXCLUDED.purchase_price,
+				sell_price = EXCLUDED.sell_price,
+				discounted_price = EXCLUDED.discounted_price
 	`
 
-	params := map[string]interface{}{
+	params := map[string]any{
 		"product_id":       price.ProductId,
 		"region_id":        price.RegionId,
 		"purchase_price":   price.PurchasePrice,
@@ -37,12 +33,19 @@ func (r *ProductPriceRepository) UpdatePrice(ctx context.Context, price domain.P
 		"discounted_price": price.DiscountedPrice,
 	}
 
-	_, err := r.DB.NamedExecContext(ctx, sqlQuery, params)
+	var executor sqlx.Ext
+	if tx != nil {
+		executor = tx
+	} else {
+		executor = ths.DB
+	}
+
+	_, err := sqlx.NamedExec(executor, sqlQuery, params)
 	return err
 }
 
 type ProductRepository struct {
-	DB *sql.DB
+	DB *sqlx.DB
 }
 
 func (ths *ProductRepository) FindInvalidIds(ids []domain.ProductId) ([]domain.ProductId, error) {
@@ -54,7 +57,7 @@ func (ths *ProductRepository) FindInvalidIds(ids []domain.ProductId) ([]domain.P
 }
 
 type RegionRepository struct {
-	DB *sql.DB
+	DB *sqlx.DB
 }
 
 func (ths *RegionRepository) FindInvalidIds(ids []domain.RegionId) ([]domain.RegionId, error) {
@@ -65,7 +68,7 @@ func (ths *RegionRepository) FindInvalidIds(ids []domain.RegionId) ([]domain.Reg
 	return invalidIds, error
 }
 
-func findInvalidIds(db *sql.DB, tableName string, ids []int) ([]int, error) {
+func findInvalidIds(db *sqlx.DB, tableName string, ids []int) ([]int, error) {
 	if len(ids) == 0 {
 		return nil, nil
 	}

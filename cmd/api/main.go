@@ -1,9 +1,8 @@
 package main
 
 import (
-	"database/sql"
-
 	"github.com/gin-gonic/gin"
+	"github.com/jmoiron/sqlx"
 	_ "github.com/lib/pq"
 	"github.com/sterrlia/shop-api-go/pkg/api"
 	"github.com/sterrlia/shop-api-go/pkg/config"
@@ -25,7 +24,7 @@ func main() {
 		"port", cfg.Port,
 	)
 
-	db, err := sql.Open("postgres", cfg.DatabaseUrl)
+	db, err := sqlx.Open("postgres", cfg.DatabaseUrl)
 	if err != nil {
 		logger.Fatalw("Failed to connect to database", "error", err)
 	}
@@ -49,7 +48,7 @@ func main() {
 	}
 }
 
-func closeDbConnection(db *sql.DB, logger *zap.SugaredLogger) {
+func closeDbConnection(db *sqlx.DB, logger *zap.SugaredLogger) {
 	err := db.Close()
 	if err != nil {
 		logger.Errorw("failed to close database connection", "error", err)

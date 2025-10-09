@@ -5,14 +5,17 @@ import (
 	"slices"
 
 	validation "github.com/go-ozzo/ozzo-validation"
+	"github.com/jmoiron/sqlx"
 	"github.com/sterrlia/shop-api-go/internal/product/domain"
+	"github.com/sterrlia/shop-api-go/pkg/dbutil"
 	"go.uber.org/zap"
 )
 
 type ProductPrice = domain.ProductPrice
 
 type ProductPriceService struct {
-	PriceUpdater domain.ProductPriceUpdater
+	DB               *sqlx.DB
+	PriceUpdater     domain.ProductPriceUpdater
 	ProductValidator domain.InvalidIdFinder[domain.ProductId]
 	RegionValidator  domain.InvalidIdFinder[domain.RegionId]
 	Logger           *zap.SugaredLogger
@@ -24,7 +27,16 @@ type ValidationError struct {
 	Messages []string
 }
 
-func (ths *ProductPriceService) UpdatePrices(prices []ProductPrice) []ValidationError {
+func (ths *ProductPriceService) UpdatePrices(prices []ProductPrice) ([]ValidationError, error) {
+	return dbutil.WrapInTransaction(ths.DB, func(tx *sqlx.Tx) ([]ValidationError, error) {
+		return ths.updatePrices(tx, prices)
+	})
+}
+
+func (ths *ProductPriceService) updatePrices(
+	tx *sqlx.Tx,
+	prices []ProductPrice,
+) ([]ValidationError, error) {
 	var errors = []ValidationError{}
 
 	var productIds = []domain.ProductId{}
@@ -108,9 +120,11 @@ func (ths *ProductPriceService) UpdatePrices(prices []ProductPrice) []Validation
 		}
 
 		if len(errorMessages) == 0 {
-			err := ths.PriceUpdater.UpdateProductPrice(price)
+			err := ths.PriceUpdater.UpdateProductPrice(tx, price)
 			if err != nil {
 				ths.Logger.Errorw("Error updating product price", "error", err)
+
+				return errors, err
 			}
 		} else {
 			errors = append(errors, ValidationError{
@@ -121,5 +135,5 @@ func (ths *ProductPriceService) UpdatePrices(prices []ProductPrice) []Validation
 		}
 	}
 
-	return errors
+	return errors, nil
 }
