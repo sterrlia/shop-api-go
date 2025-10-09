@@ -1,31 +1,57 @@
 package main
 
 import (
+	"database/sql"
+
 	"github.com/gin-gonic/gin"
-	"github.com/sterrlia/go-shop-api/api"
+	_ "github.com/lib/pq"
+	"github.com/sterrlia/go-shop-api/pkg/api"
 	"github.com/sterrlia/go-shop-api/pkg/config"
-	"github.com/sterrlia/go-shop-api/pkg/logger"
+	"github.com/sterrlia/go-shop-api/pkg/loggers"
+	"go.uber.org/zap"
 )
 
 func main() {
+	config.LoadConfig()
 	cfg := config.Get()
+
 	isProduction := cfg.AppEnv == config.EnvProduction
-	logger.InitZap(
+	loggers.InitZap(
 		isProduction,
 		cfg.LogLevel,
 	)
+	logger := loggers.Zap().Named("startup").With(
+		"host", cfg.Host,
+		"port", cfg.Port,
+	)
+
+	db, err := sql.Open("postgres", cfg.DatabaseUrl)
+	if err != nil {
+		logger.Fatalw("Failed to connect to database", "error", err)
+	}
+	defer closeDbConnection(db, logger)
 
 	engine := gin.Default()
 
-	api.RegisterRoutes(engine)
+	if isProduction {
+		gin.SetMode(gin.ReleaseMode)
+	} else {
+		gin.SetMode(gin.DebugMode)
+	}
+
+	apiRouterGroup := engine.Group("/api")
+	api.RegisterRoutes(apiRouterGroup, db)
 	api.AddMiddleware(engine)
 
-	err := engine.Run(cfg.Host + cfg.Port)
+	err = engine.Run(cfg.Host + ":" + cfg.Port)
 	if err != nil {
-		logger.Zap().Fatalw("Failed to start server",
-			"host", cfg.Host,
-			"port", cfg.Port,
-			"error", err,
-		)
+		logger.Fatalw("Failed to start server", "error", err)
+	}
+}
+
+func closeDbConnection(db *sql.DB, logger *zap.SugaredLogger) {
+	err := db.Close()
+	if err != nil {
+		logger.Errorw("failed to close database connection", "error", err)
 	}
 }

@@ -14,8 +14,10 @@ type Config struct {
 	AppEnv      string
 	Port        string
 	Host        string
-	DatabaseURL string
+	DatabaseUrl string
 	LogLevel    string
+	ApiKey      string
+	ProjectDir  string
 }
 
 func getEnvString(key, defaultVal string) string {
@@ -34,11 +36,18 @@ func LoadConfig() {
 		log.Println("No .env file found, using environment variables")
 	}
 
+	apiKey := getEnvString("API_KEY", "")
+	if apiKey == "" {
+		log.Panic("Api key is empty")
+	}
+
 	config = &Config{
 		Port:        getEnvString("PORT", "8080"),
 		Host:        getEnvString("HOST", "0.0.0.0"),
-		DatabaseURL: getEnvString("DATABASE_URL", "postgres://user:pass@localhost:5432/db"),
+		DatabaseUrl: getEnvString("DATABASE_URL", "postgres://user:pass@localhost:5432/db"),
 		LogLevel:    getEnvString("LOG_LEVEL", "INFO"),
+		ApiKey:      apiKey,
+		ProjectDir:  getEnvString("PROJECT_DIR", ""),
 	}
 }
 
